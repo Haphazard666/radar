@@ -2,6 +2,7 @@ import { db } from "@/lib/db"
 import { FIRST_USER_LOCK_KEY } from "@/lib/first-user"
 import { trialCompUntil } from "@/lib/comp-access"
 import { sanitizeRef } from "@/lib/signup-ref"
+import { isSignupClosed, SignupClosedError } from "@/lib/haphazard/signup-gate"
 
 export type OAuthAccount = {
   id: string
@@ -61,6 +62,7 @@ export async function findOrCreateOAuthUser(
     created = await db.$transaction(async (tx) => {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${FIRST_USER_LOCK_KEY}))`
       const userCount = await tx.user.count()
+      if (isSignupClosed(userCount)) throw new SignupClosedError() // Haphazard: ALLOW_SIGNUP=false
       return tx.user.create({
         data: {
           email,

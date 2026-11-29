@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server"; import { db } from "@/lib/db"; import bcrypt from "bcryptjs"; import crypto from "crypto"; import { checkKeyRateLimit, getClientIp, RATE_LIMITS } from "@/lib/rate-limit"; import { isEmailVerificationEnabled, isVerificationEnforced, issueEmailVerificationToken, reportVerificationMisconfig, sendVerificationEmail } from "@/lib/email-verification"; import { FIRST_USER_LOCK_KEY } from "@/lib/first-user"; import { trialCompUntil } from "@/lib/comp-access"; import { TRIAL_REF_COOKIE, trialRefFromCookieHeader } from "@/lib/trial-ref"; import { SIGNUP_REF_COOKIE, signupRefFromCookieHeader } from "@/lib/signup-ref"
+import { isSignupClosed } from "@/lib/haphazard/signup-gate"
 function genUsername(email: string): string { return `${email.split("@")[0].slice(0, 20)}-${crypto.randomBytes(2).toString("hex")}` }
 export async function POST(request: Request) {
   try {
@@ -45,6 +46,7 @@ export async function POST(request: Request) {
     const created = await db.$transaction(async (tx) => {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${FIRST_USER_LOCK_KEY}))`
       const userCount = await tx.user.count()
+      if (isSignupClosed(userCount)) return null // Haphazard: ALLOW_SIGNUP=false
       return tx.user.create({
         data: {
           username: genUsername(email),
@@ -58,6 +60,7 @@ export async function POST(request: Request) {
         },
       })
     })
+    if (!created) return NextResponse.json({ error: "Sign-up is closed" }, { status: 403 })
 
     // RAD-297: verification email. The account is usable (browse + manage feeds)
     // either way; only AI-spend routes require `emailVerified`.
