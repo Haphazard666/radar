@@ -28,7 +28,29 @@ One writer per path. If a task needs a change in a PM path to run at all, make t
 5. End with a report that makes sense on its own: what ran, what passed, what failed, what is untested, and the branch name.
 6. If something fails twice for the same reason, stop and report. Do not work around it.
 7. Run `git status` before every commit. Never commit `.env`, keys, tokens, database dumps, or real feed content.
-8. **This repo is public.** Never write homelab details into it: no IP addresses, hostnames, usernames, container lists, ports of other services or paths outside this repo. Results files describe the app, not the host.
+8. **This repo is public.** Nothing about the homelab goes into it: not in results files, commits, PRs, branch names or code comments. See "Private values" below.
+
+## Private values (applies to every task)
+
+A results file in `docs/haphazard/results/` must never contain:
+
+- IP addresses, LAN or tailnet
+- hostnames or domain names
+- port numbers
+- file paths on the Dell (anything outside this repo's checkout)
+- usernames or account names
+- container, network or volume names of other services
+- anything read from or copied out of `haphazard-config`
+
+Record those values in the private `haphazard-docs` repo instead, under `radar/results/<task-number>.md`. If you
+can't write there, put them only in your final report to Yuval (he passes them to PM, who files them), never in a
+commit. In the public results file, write **recorded privately** in their place.
+
+What a public results file may contain: pass or fail per check, versions of public software (Docker, Node, Postgres),
+sizes and counts without identifying names (free disk, free RAM, number of containers), timings, and errors with any
+of the values above removed.
+
+Before every commit, read the results file once more against this list.
 
 ## Fork rules
 
