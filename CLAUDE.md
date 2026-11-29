@@ -1,6 +1,6 @@
-# haphazard-reader: working agreement
+# radar: working agreement
 
-Private fork of Radaric (kirillgreen/radaric-pro, AGPL-3.0) for Yuval's own use.
+**Public** fork of Radaric (kirillgreen/radaric-pro, AGPL-3.0) for Yuval's own use. Runs as the `radar` service in the Haphazard homelab.
 Two AI sessions work on it. They cannot see each other; this repo is the only thing they share.
 
 | Name | Where | Role |
@@ -28,6 +28,7 @@ One writer per path. If a task needs a change in a PM path to run at all, make t
 5. End with a report that makes sense on its own: what ran, what passed, what failed, what is untested, and the branch name.
 6. If something fails twice for the same reason, stop and report. Do not work around it.
 7. Run `git status` before every commit. Never commit `.env`, keys, tokens, database dumps, or real feed content.
+8. **This repo is public.** Never write homelab details into it: no IP addresses, hostnames, usernames, container lists, ports of other services or paths outside this repo. Results files describe the app, not the host.
 
 ## Fork rules
 
@@ -35,6 +36,10 @@ One writer per path. If a task needs a change in a PM path to run at all, make t
 - The `upstream` remote is read-only. Never push to it.
 - Upstream's `.github/workflows` also run in this repo. Don't change them without asking PM.
 
-## Deployment target
+## Deployment
 
-The Dell: Docker, tailnet only, no public hostname. `SELF_HOSTED=true`.
+Not from this repo. The `radar` service is defined in the private `haphazard-config` repo (D51 manifest): it
+builds this repo's `Dockerfile` from a pinned commit, and Yuval applies it with `haphazard-apply`. To ship a
+change: merge here, then PM bumps the pinned commit in `haphazard-config`.
+
+Haphazard-only settings are environment variables, documented in `docs/haphazard/ENV.md`.

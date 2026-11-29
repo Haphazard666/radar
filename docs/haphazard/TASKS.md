@@ -20,3 +20,5 @@ Clone the repo on the Dell if it isn't there yet, then record:
 Pass: every item has a recorded answer, or a note saying why it couldn't be read.
 
 Write `docs/haphazard/results/1.md` as a table (item, value). Push the branch, open a PR, stop and report.
+
+Status: done in the private predecessor repo. Results are not carried over (homelab details).
