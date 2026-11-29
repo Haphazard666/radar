@@ -9,9 +9,9 @@
 # (start.sh as PID 1, same signal path, same tsx worker); image size is the
 # accepted cost. Revisit only if size becomes a real pain for self-hosters.
 
-# Patch-pinned for a security fix (22.23.4). Bump deliberately; never float
+# Patch-pinned for a security fix (22.23.5, Node 2026-11-11 security release; Haphazard fork). Bump deliberately; never float
 # back to `node:22-slim`.
-FROM node:22.23.4-slim
+FROM node:22.23.5-slim
 
 # Prisma's engines link against OpenSSL. python3, make and g++ build native
 # modules that ship no prebuilt binary for linux-arm64 (bufferutil, pulled in by
