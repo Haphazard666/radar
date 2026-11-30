@@ -70,14 +70,14 @@ describe("signup route with ALLOW_SIGNUP=false", () => {
 
   it("creates the first account", async () => {
     vi.mocked(db.user.count).mockResolvedValue(0)
-    const res = await signup("first@example.com", "10.0.0.1")
+    const res = await signup("first@example.com", "192.0.2.1")
     expect(res.status).toBe(200)
     expect(db.user.create).toHaveBeenCalledTimes(1)
   })
 
   it("refuses a second account with 403 and creates nothing", async () => {
     vi.mocked(db.user.count).mockResolvedValue(1)
-    const res = await signup("second@example.com", "10.0.0.2")
+    const res = await signup("second@example.com", "192.0.2.2")
     expect(res.status).toBe(403)
     expect((await res.json()).error).toBe("Sign-up is closed")
     expect(db.user.create).not.toHaveBeenCalled()
@@ -88,7 +88,7 @@ describe("signup route with ALLOW_SIGNUP=false", () => {
     vi.mocked(db.user.count).mockResolvedValue(1)
     vi.mocked(db.user.findUnique).mockResolvedValue({ id: "u1", passwordHash: "$2a$10$hash" } as never)
     vi.mocked(bcrypt.compare).mockResolvedValue(true as never)
-    const res = await signup("first@example.com", "10.0.0.3")
+    const res = await signup("first@example.com", "192.0.2.3")
     expect(res.status).toBe(200)
     expect((await res.json()).action).toBe("signin")
   })

@@ -63,6 +63,8 @@ export function PeekPanel({
           onPointerDownOutside={(event) => {
             const target = event.target as HTMLElement | null
             if (target?.closest?.("[data-excerpt-pill]")) event.preventDefault()
+            // Haphazard: a List view row switches the panel; it is not "outside".
+            if (target?.closest?.("[data-peek-keep-open]")) event.preventDefault()
           }}
           // Focus moving out is not a dismissal: the panel holds no trap, and
           // tabbing to the browser chrome must not close what you are reading.
