@@ -90,6 +90,8 @@ export interface PostsToolbarProps {
    */
   openMode?: OpenMode
   onOpenModeChange?: (next: OpenMode) => void
+  /** Haphazard fork: extra view controls (the Cards / List toggle), before the open-mode toggle. */
+  viewControls?: React.ReactNode
 
   /** Identity of a source page, rendered in place of the view trigger's heading. */
   sourceName?: React.ReactNode
@@ -133,6 +135,7 @@ export function PostsToolbar({
   onSearchChange,
   openMode,
   onOpenModeChange,
+  viewControls,
   sourceName,
   leading,
   trailing,
@@ -342,6 +345,7 @@ export function PostsToolbar({
               </h1>
             )}
             {viewMenu}
+            {viewControls}
             {onOpenModeChange && (
               <OpenModeToggle value={openMode ?? "page"} onChange={onOpenModeChange} />
             )}

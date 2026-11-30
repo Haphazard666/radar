@@ -29,6 +29,12 @@ import { buildPostsUrl } from "@/lib/materials/posts-query"
 import { buildRenderItems, getFilterPredicate, matchesSourceTypes, type FilterType, type RenderItem } from "@/lib/feed-utils"
 import { toast } from "sonner"
 import { safeSessionGet, safeSessionSet } from "@/lib/safe-storage"
+// Haphazard fork: List view (docs/haphazard/SPEC.md §1)
+import { cn } from "@/lib/utils"
+import { useLayoutMode } from "@/components/haphazard/use-layout-mode"
+import { LayoutModeToggle } from "@/components/haphazard/layout-mode-toggle"
+import { MaterialsListView } from "@/components/haphazard/materials-list-view"
+import { listKeyIntent } from "@/lib/haphazard/list-keys"
 
 /** Tell the dashboard shell to refetch /api/stats (updates the sidebar Inbox counts). */
 function notifyStatsChanged() {
@@ -275,6 +281,9 @@ export function MaterialsList({
   // native History API (`?post=` / `?story=`): opening pushes one entry, swaps
   // replace it, closing goes back to the list entry — Back closes the peek.
   const [openMode, setOpenMode] = useOpenMode()
+  // Haphazard: List view always reads in the side panel.
+  const [layoutMode, setLayoutMode] = useLayoutMode()
+  const isListLayout = layoutMode === "list"
   const [peek, setPeek] = useState<PeekTarget | null>(initialPeek ?? null)
   /**
    * `peek` is the TARGET and is held for as long as the panel needs its content;
@@ -1414,6 +1423,61 @@ export function MaterialsList({
   }, [peek, navigatePeek])
 
 
+  // Haphazard: `handleStoryArchive` is re-created every render; the key handler reads the latest.
+  const handleStoryArchiveRef = useRef(handleStoryArchive)
+  useEffect(() => {
+    handleStoryArchiveRef.current = handleStoryArchive
+  })
+
+  /** Haphazard: List-only keys (j/k to start, o, e). See lib/haphazard/list-keys.ts. */
+  useEffect(() => {
+    if (!isListLayout) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      const current = isPeekOpenRef.current ? peekRef.current : null
+      const intent = listKeyIntent({
+        key: event.key,
+        target: event.target,
+        selectionCollapsed: window.getSelection()?.isCollapsed ?? true,
+        panelOpen: !!current,
+        altKey: event.altKey,
+        ctrlKey: event.ctrlKey,
+        metaKey: event.metaKey,
+      })
+      if (!intent) return
+      if (intent === "open-first") {
+        const first = peekOrderRef.current[0]
+        if (!first) return
+        event.preventDefault()
+        openPeek(first)
+        return
+      }
+      if (!current) return
+      if (intent === "open-original") {
+        if (current.kind !== "post") return
+        const url = findListMaterial(current.id)?.url
+        if (!url) return
+        event.preventDefault()
+        window.open(url, "_blank", "noopener,noreferrer")
+        return
+      }
+      // intent === "archive"
+      event.preventDefault()
+      if (current.kind === "post") {
+        void handleArchive(current.id)
+        return
+      }
+      const item = gridItemsRef.current.find(i => i.type === "story" && i.story.story.id === current.id)
+      if (item && item.type === "story") {
+        const next = planPeekAdvanceRef.current({ kind: "story", id: current.id })
+        void Promise.resolve(
+          handleStoryArchiveRef.current(item.story.materials.map(m => m.id), current.id)
+        ).then(() => next?.())
+      }
+    }
+    window.addEventListener("keydown", onKeyDown)
+    return () => window.removeEventListener("keydown", onKeyDown)
+  }, [isListLayout, openPeek, findListMaterial, handleArchive])
+
   const cells = useMemo<GridCell[]>(() => {
     const showCard = processing.isRunning || processing.isTerminal
     return showCard ? [PROCESSING_CELL, ...gridItems] : gridItems
@@ -1489,7 +1553,8 @@ export function MaterialsList({
           search={searchQuery}
           onSearchChange={setSearchQuery}
           openMode={openMode}
-          onOpenModeChange={handleOpenModeChange}
+          onOpenModeChange={isListLayout ? undefined : handleOpenModeChange}
+          viewControls={<LayoutModeToggle value={layoutMode} onChange={setLayoutMode} />}
           sourceName={scopeHeading}
           leading={leading}
           trailing={headerExtra}
@@ -1510,7 +1575,8 @@ export function MaterialsList({
       </div>
 
       {/* Content */}
-      <div className="flex-1">
+      {/* Haphazard: in List view the list leaves room for the docked panel on lg+. */}
+      <div className={cn("flex-1", isListLayout && isPeekOpen && "lg:pr-[min(960px,66vw)]")}>
         {isSearching && (
           <div className="flex items-center justify-center py-8">
             <Loader2 className="h-[20px] w-[20px] animate-spin text-muted-foreground" />
@@ -1524,6 +1590,26 @@ export function MaterialsList({
         */}
         {!isSearching && (
           <>
+            {isListLayout ? (
+              <>
+                {(processing.isRunning || processing.isTerminal) && (
+                  <div className="mb-4 max-w-md">
+                    <ProcessingCell store={processing.store} onStop={processing.stop} onDismiss={dismissProcessing} />
+                  </div>
+                )}
+                {gridItems.length > 0 && (
+                  <MaterialsListView
+                    items={gridItems}
+                    selected={isPeekOpen ? peek : null}
+                    onOpen={handleCardOpen}
+                    onArchive={handleArchive}
+                    onRestore={handleRestore}
+                    onStoryArchive={handleStoryArchive}
+                    onStoryRestore={handleStoryRestore}
+                  />
+                )}
+              </>
+            ) : (
             <AnimatedGrid
               items={cells}
               className="grid gap-4 sm:gap-6 grid-cols-1 min-[640px]:grid-cols-2 min-[1280px]:grid-cols-3 min-[1700px]:grid-cols-4 min-[1920px]:grid-cols-5 min-[2400px]:grid-cols-6"
@@ -1603,6 +1689,7 @@ export function MaterialsList({
                 )
               }}
             />
+            )}
 
             {/* The processing card already occupies the grid while a run is
                 live, so an empty state here would tell the user to "run
